@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'">
+    <meta name="theme-color" content="#ffffff">
+    <title>404</title>
+    <link rel="stylesheet" href="/common/common.css">
+    <style>
+        /* 入场淡入：轻微上移出现，克制不浮夸 */
+        body > * {
+            animation: fade-in 0.5s ease both;
+        }
+        body > a {
+            animation-delay: 0.15s;
+        }
+        @keyframes fade-in {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+    </style>
+    <script>
+        var THEME_KEY = 'yingming006:home:theme';
+        var saved = localStorage.getItem(THEME_KEY);
+        var theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = theme === 'dark' ? '#0f1115' : '#ffffff';
+    </script>
+</head>
+
+<body style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:32px;height:100vh;margin:0;background:var(--bg);color:var(--text)">
+    <p style="font-size:20vw;font-weight:200;margin:0;line-height:1;color:var(--text)">404</p>
+    <a href="/" class="btn" style="font-size:16px;padding:10px 24px">返回首页</a>
+</body>
+
+</html>

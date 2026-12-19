@@ -1,0 +1,276 @@
+@font-face {
+    font-family: 'SourceSans';
+    src: url('/time/fonts/sourcesans.woff2') format('woff2');
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'LXGW';
+    src: url('/time/fonts/LXGWWenKai.woff2') format('woff2');
+    font-display: swap;
+}
+
+/* 翻页时钟专用字体：数字等宽且铺满字面，翻页时上下两半才能对齐。
+   仅「翻页」模式使用，故不做 preload（走 font-display: swap）。 */
+@font-face {
+    font-family: 'FlipClockFont';
+    src: url('/time/fonts/flipClockFont.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* ===== 令牌结构 =====
+   主题令牌（--bg-color / --text-color 等）作用于时间显示区域与工具栏，
+   共 18 套主题（浅色 9 套 + 深色 9 套），顺序与 theme.js 中 THEMES 一致；
+   每套主题只定义「背景 + 主文字」两色，次级/三级文字统一由 --text-color 派生
+   （85% / 75%），日期通过 opacity 弱化显示，不额外使用强调色；
+   界面令牌（--control-*）作用于工具栏的输入类控件，仅分浅色（data-chrome="light"）
+   与深色（data-chrome="dark"，默认）两套，由各主题的 colorScheme 决定。 */
+
+:root {
+    --cn-font:
+        -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', 'PingFang SC',
+        'Hiragino Sans GB', 'Noto Sans CJK SC', sans-serif;
+    --mono-font:
+        ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+
+    --clock-font-size: clamp(3.5rem, min(23vw, 48dvh), 24rem);
+    --stopwatch-font-size: clamp(3.5rem, min(20vw, 42dvh), 22rem);
+    --date-font-size: clamp(1.5rem, min(4vw, 8dvh), 6rem);
+    --date-gap: clamp(32px, 5dvh, 50px);
+
+    /* 动效令牌：全项目统一缓动与时长，避免各组件各自定义生硬动画
+       进入/展开/位移用 --ease-out，退出用 --ease-in，颜色与按压反馈用 --ease-standard */
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+    --ease-smooth: cubic-bezier(0.22, 0.61, 0.36, 1);
+    --dur-press: 140ms;
+    --dur-fast: 180ms;
+    --dur-base: 260ms;
+    --dur-slow: 320ms;
+    --dur-fade: 300ms;
+    --dur-layout: 460ms;
+    --mask-bg: rgba(0, 0, 0, 0.58);
+
+    /* 主题令牌：时间区域 + 工具栏，随主题联动；默认值即「墨夜」 */
+    --bg-color: #121212;
+    --text-color: #e8e8e8;
+    --text-secondary: color-mix(in srgb, var(--text-color) 85%, transparent);
+    --text-tertiary: color-mix(in srgb, var(--text-color) 75%, transparent);
+
+    /* 翻页时钟令牌：卡面 / 中缝 / 数字（默认值即「墨夜」）
+       卡面方向为「浅色底更深、深色底更亮」——始终朝屏幕底色的反方向偏一档，
+       卡片才有"嵌在屏上"的实体感；数字直接取主题主文字色。
+       中缝统一比卡面更深一档：深色组直接取屏幕底色（卡片两半之间透出机身底色，
+       与 flip-clock 深色版的 #000 中缝同构），浅色组取卡面向主文字压暗的暗调。
+       结构见 styles/flip.css，三套极端主题（水蓝、杏色、昏暗）为手工例外。 */
+    --flip-card-bg: #252525;
+    --flip-divider: var(--bg-color);
+    --flip-card-text: var(--text-color);
+
+    /* 工具栏令牌：从当前主题派生，自动适配各套主题 */
+    --tool-bg: var(--bg-color);
+    --tool-surface: color-mix(in srgb, var(--bg-color) 88%, var(--text-color) 12%);
+    --tool-text: var(--text-color);
+    --tool-text-secondary: color-mix(in srgb, var(--text-color) 78%, transparent);
+    --tool-border: color-mix(in srgb, var(--text-color) 25%, transparent);
+    --tool-border-strong: color-mix(in srgb, var(--text-color) 48%, transparent);
+    --tool-hover-bg: color-mix(in srgb, var(--text-color) 9%, transparent);
+    --tool-active-bg: color-mix(in srgb, var(--text-color) 20%, transparent);
+    --tool-active-border: var(--text-color);
+    --tool-focus: color-mix(in srgb, var(--text-color) 60%, transparent);
+
+    /* 控件令牌：工具栏输入类控件，仅浅/深两套 */
+    --control-bg: transparent;
+    --control-bg-hover: #171a20;
+    --control-border: #40464f;
+    --control-border-strong: #5c6470;
+    --control-text: #e8e8e8;
+
+    --focus-color: #9aa1ab;
+}
+
+[data-chrome='light'] {
+    --control-bg: transparent;
+    --control-bg-hover: #f5f6f8;
+    --control-border: #c3c9d2;
+    --control-border-strong: #8b95a3;
+    --control-text: #1d1d1f;
+    --mask-bg: rgba(0, 0, 0, 0.32);
+
+    --focus-color: #575c66;
+}
+
+/* ===== 浅色主题（12 套）：中性 → 蓝 → 粉紫 → 绿 → 暖色/复古 =====
+   组内按预估人气排序（同 theme.js 中 THEMES），非色相顺序；
+   每套定义 --bg-color / --text-color（色值同 theme.js 中 THEME_COLORS），
+   外加翻页模式的三个令牌（卡面 / 中缝 / 数字，方向规则见上方 :root 注释）。 */
+
+/* 素白：浅灰底 × 近黑字（系统浅色默认） */
+[data-theme='light'] {
+    --bg-color: #f5f5f7;
+    --text-color: #1d1d1f;
+    --flip-card-bg: #dfdfe1;
+    --flip-divider: #bdbdbf;
+}
+
+/* 天青：淡天蓝底 × 深蓝字 */
+[data-theme='azure'] {
+    --bg-color: #e4eef8;
+    --text-color: #23405c;
+    --flip-card-bg: #d1dde8;
+    --flip-divider: #b2c1cf;
+}
+
+/* 水蓝：清水蓝底 × 深靛字（比天青更深更实，两套保持可分辨）。
+   翻页卡片例外：底色为中饱和蓝，向字色压暗会浑浊成脏蓝，
+   故卡面反向向白提亮，数字与卡面的对比度反而从 4:1 升到 8:1；
+   中缝仍按「比卡面更深」取色。 */
+[data-theme='aqua'] {
+    --bg-color: #7cbde4;
+    --text-color: #082640;
+    --flip-card-bg: #b0d7ef;
+    --flip-divider: #8eb4cc;
+}
+
+/* 藏青：灰蓝底 × 藏青字。
+   原为深色版（深蓝底 + 暖米字），现改作浅色版归入浅色组；
+   色调偏灰以与「天青」「水蓝」拉开。 */
+[data-theme='navy'] {
+    --bg-color: #c1c4d1;
+    --text-color: #110740;
+    --flip-card-bg: #afb1c3;
+    --flip-divider: #9393ab;
+}
+
+/* 樱粉：淡粉底 × 梅红字。
+   字色由 #c2185b 压深至 Material Pink 800，使次级文字也达 4.5:1。 */
+[data-theme='sakura'] {
+    --bg-color: #fce4ec;
+    --text-color: #ad1457;
+    --flip-card-bg: #f4cfdd;
+    --flip-divider: #e7aec5;
+}
+
+/* 薰衣草：淡紫底 × 深蓝字 */
+[data-theme='lavender'] {
+    --bg-color: #e0c3fc;
+    --text-color: #2b2d42;
+    --flip-card-bg: #ceb4e9;
+    --flip-divider: #b19ccc;
+}
+
+/* 抹茶：淡黄绿底 × 深苔绿字 */
+[data-theme='matcha'] {
+    --bg-color: #e2e8ce;
+    --text-color: #3e4a3d;
+    --flip-card-bg: #d2d8c0;
+    --flip-divider: #b7bfa8;
+}
+
+/* 森林：灰绿底 × 墨绿字。
+   原为深色版（深绿底 + 浅绿字），现改作浅色版归入浅色组。 */
+[data-theme='forest'] {
+    --bg-color: #93bd99;
+    --text-color: #0e2c15;
+    --flip-card-bg: #86af8c;
+    --flip-divider: #709777;
+}
+
+/* 晚霞：淡霞桃底 × 深赭字。
+   原为深色版（赤陶底 + 暖米字），现改作浅色版归入浅色组。 */
+[data-theme='sunset'] {
+    --bg-color: #f7d2bf;
+    --text-color: #6f2f1f;
+    --flip-card-bg: #e9c2af;
+    --flip-divider: #d4a895;
+}
+
+/* 古纸：纸张黄 × 棕墨字 */
+[data-theme='sepia'] {
+    --bg-color: #f4ecd8;
+    --text-color: #5b4636;
+    --flip-card-bg: #e5dbc8;
+    --flip-divider: #ccc1ae;
+}
+
+/* 暮山紫：暖粉白底 × 灰紫字 */
+[data-theme='dawn'] {
+    --bg-color: #faf4ed;
+    --text-color: #575279;
+    --flip-card-bg: #eae4e1;
+    --flip-divider: #d0cacf;
+}
+
+/* 杏色：杏橙底 × 深青字。
+   字色由 #264653 压深一档，使次级文字也达 4.5:1。
+   翻页卡片例外：同水蓝，橙底压暗会发土，卡面改向白提亮。 */
+[data-theme='vintage'] {
+    --bg-color: #f4a261;
+    --text-color: #1c3844;
+    --flip-card-bg: #f7be90;
+    --flip-divider: #cba381;
+}
+
+/* ===== 深色主题（6 套）：中性 → 青 → 蓝 → 金 → 紫红 =====
+   组内按预估人气排序（同 theme.js 中 THEMES），非色相顺序；
+   每套定义 --bg-color / --text-color（色值同 theme.js 中 THEME_COLORS）
+   外加翻页模式的三个令牌，其中中缝统一取屏幕底色（见 :root 注释）。
+   「墨夜」为系统深色默认，其令牌即 :root 中的默认值，此处不再重复。 */
+
+/* 霓虹：深蓝黑底 × 霓虹青字 */
+[data-theme='cyberpunk'] {
+    --bg-color: #12141d;
+    --text-color: #78efd0;
+    --flip-card-bg: #1b282d;
+    --flip-divider: var(--bg-color);
+}
+
+/* 夜蓝：深蓝紫底 × 淡蓝紫字 */
+[data-theme='tokyonight'] {
+    --bg-color: #1a1b26;
+    --text-color: #c0caf5;
+    --flip-card-bg: #292b39;
+    --flip-divider: var(--bg-color);
+}
+
+/* 黑金：黑底 × 鎏金字 */
+[data-theme='luxury'] {
+    --bg-color: #161616;
+    --text-color: #d4af37;
+    --flip-card-bg: #272419;
+    --flip-divider: var(--bg-color);
+}
+
+/* 紫檀：紫褐底 × 淡赭粉字 */
+[data-theme='rosewood'] {
+    --bg-color: #2a1826;
+    --text-color: #e6bcae;
+    --flip-card-bg: #3b2732;
+    --flip-divider: var(--bg-color);
+}
+
+/* 昏暗：刻意低对比设计 —— 整页收敛为弱化灰阶，模拟屏幕亮度调到最低时的观感，
+   背景取纯黑 #000000、时间正文压至暗灰 #0d0d0d，属刻意而非疏漏；
+   辅助文字也保持更弱的 60%（不随全站 75% 派生），维持整体低亮度。
+   排序上收尾放置，不与其它实色主题混排。
+
+   翻页卡片例外：数字模式把 #time 压到几乎不可见是刻意的，但翻页卡片若照搬，
+   卡片与数字会一起消失、翻页动画完全失效。故保留昏暗意图的前提下留出极弱可辨：
+   卡面 #0f0f0f、数字 #2a2a2a（与卡面对比约 2.6:1），中缝即屏幕底色 #000000。 */
+[data-theme='dim'] {
+    --bg-color: #000000;
+    --text-color: #b0b0b0;
+    --text-tertiary: rgba(176, 176, 176, 0.6);
+    --flip-card-bg: #0f0f0f;
+    --flip-divider: var(--bg-color);
+    --flip-card-text: #2a2a2a;
+}
+
+[data-theme='dim'] #time,
+[data-theme='dim'] #stopwatch,
+[data-theme='dim'] #date {
+    color: #0d0d0d;
+}

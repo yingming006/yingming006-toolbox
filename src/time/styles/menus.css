@@ -1,0 +1,146 @@
+/* ===== 模式下拉菜单 / 主题选择面板（扁平中性） ===== */
+
+.mode-dropdown-wrapper,
+.theme-panel-wrapper {
+    position: relative;
+}
+
+.mode-dropdown-overlay,
+.theme-panel-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 99;
+    background: var(--mask-bg);
+}
+
+.mode-dropdown,
+.theme-panel {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 0;
+    background: var(--tool-surface);
+    border: 1px solid var(--tool-border);
+    border-radius: 8px;
+    z-index: 100;
+    max-width: calc(100vw - 24px);
+    transform-origin: bottom left;
+    transition:
+        background-color var(--dur-slow) var(--ease-standard),
+        border-color var(--dur-slow) var(--ease-standard),
+        color var(--dur-slow) var(--ease-standard);
+}
+
+/* 弹出菜单与遮罩的进出场动效 */
+.menu-overlay-enter-active {
+    transition:
+        opacity var(--dur-base) var(--ease-out),
+        background-color var(--dur-slow) var(--ease-standard);
+}
+
+.menu-overlay-leave-active {
+    transition:
+        opacity var(--dur-base) var(--ease-in),
+        background-color var(--dur-slow) var(--ease-standard);
+}
+
+.menu-overlay-enter-from,
+.menu-overlay-leave-to {
+    opacity: 0;
+}
+
+.menu-pop-enter-active {
+    transition:
+        opacity var(--dur-base) var(--ease-out),
+        transform var(--dur-base) var(--ease-out);
+}
+
+.menu-pop-leave-active {
+    transition:
+        opacity var(--dur-base) var(--ease-in),
+        transform var(--dur-base) var(--ease-in);
+}
+
+.menu-pop-enter-from,
+.menu-pop-leave-to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+}
+
+.mode-dropdown {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px;
+    min-width: 112px;
+}
+
+.mode-dropdown-item,
+.theme-panel-item {
+    appearance: none;
+    position: relative;
+    padding: 9px 14px;
+    font-size: 0.9rem;
+    color: var(--tool-text);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+    font-family:
+        -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC',
+        sans-serif;
+    font-weight: 550;
+    letter-spacing: 0.02em;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        background-color var(--dur-press) var(--ease-standard),
+        border-color var(--dur-press) var(--ease-standard),
+        color var(--dur-slow) var(--ease-standard);
+}
+
+.mode-dropdown-item-active,
+.theme-panel-item-active {
+    background: var(--tool-active-bg);
+    border-color: var(--tool-active-border);
+    color: var(--tool-text);
+    font-weight: 700;
+    cursor: default;
+}
+
+.mode-dropdown-item:not(.mode-dropdown-item-active):hover,
+.theme-panel-item:not(.theme-panel-item-active):hover {
+    background: var(--tool-hover-bg);
+    border-color: var(--tool-border-strong);
+}
+
+/* ===== 主题选择面板 =====
+   首行「自动」独占整行，其下 18 套主题按 3 列 × 6 行铺满；
+   格子等宽（1fr）以填满面板，面板宽度固定，使每格宽度一致、文字居中对齐。
+   面板自底部向上展开，短屏（手机横屏）时限高滚动，避免顶部选项被裁出视口。 */
+
+.theme-panel {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding: 8px;
+    width: min(252px, calc(100vw - 24px));
+    max-height: calc(100dvh - 88px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.theme-panel-item {
+    padding: 9px 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 「自动」独占首行，下方再按 3 列排布具体配色 */
+.theme-panel-item-auto {
+    grid-column: 1 / -1;
+}

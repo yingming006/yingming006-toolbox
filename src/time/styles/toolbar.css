@@ -1,0 +1,105 @@
+/* ===== 底部工具栏（全宽、扁平、细边框分隔，随主题联动） ===== */
+
+#toolbar {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px 12px;
+    padding: 10px 16px;
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--tool-bg);
+    border-top: 1px solid var(--tool-border);
+    z-index: 100;
+    transition:
+        opacity var(--dur-base) var(--ease-out),
+        transform var(--dur-base) var(--ease-out),
+        visibility 0s linear 0s,
+        background-color var(--dur-slow) var(--ease-standard),
+        border-color var(--dur-slow) var(--ease-standard);
+    opacity: 1;
+    pointer-events: auto;
+}
+
+#toolbar.hidden {
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+    transform: translateY(110%);
+    transition:
+        opacity var(--dur-base) var(--ease-in),
+        transform var(--dur-base) var(--ease-in),
+        visibility 0s linear var(--dur-base),
+        background-color var(--dur-slow) var(--ease-standard),
+        border-color var(--dur-slow) var(--ease-standard);
+}
+
+.toolbar-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.toolbar-btn {
+    font-family:
+        -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC',
+        sans-serif;
+    font-weight: 550;
+    letter-spacing: 0.02em;
+    line-height: 1.35;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        background-color var(--dur-press) var(--ease-standard),
+        border-color var(--dur-press) var(--ease-standard),
+        color var(--dur-slow) var(--ease-standard),
+        opacity var(--dur-fast) var(--ease-standard);
+}
+
+.toolbar-btn {
+    height: 40px;
+    min-width: 68px;
+    padding: 0 16px;
+    font-size: 0.925rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    flex-shrink: 0;
+    color: var(--tool-text);
+    background: transparent;
+    border-color: var(--tool-border);
+}
+
+.toolbar-btn:hover:not(:disabled) {
+    background: var(--tool-hover-bg);
+    border-color: var(--tool-border-strong);
+}
+
+.toolbar-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    border-color: var(--tool-border);
+    pointer-events: none;
+}
+
+/* 工具栏与弹出菜单的焦点描边跟随主题 */
+#toolbar,
+.mode-dropdown,
+.theme-panel {
+    --focus-color: var(--tool-focus);
+}
+
+.toolbar-divider {
+    width: 1px;
+    height: 24px;
+    margin: 0 2px;
+    background: var(--tool-border);
+}

@@ -1,0 +1,274 @@
+/* ===== 翻页时钟（flip 模式）=====
+   卡片三层结构：卡面 --flip-card-bg / 数字 --flip-card-text / 中缝 --flip-divider。
+   这三个令牌由每套主题在 theme.css 中定义（浅色组卡面比屏幕更深、深色组更亮），
+   本文件只管结构，不含任何写死的颜色。
+   所有尺寸只由 JS 写入的 --flip-rectsize 派生，卡片为正方形，边长即 --flip-rectsize。 */
+
+:root {
+    /* JS 未写入前的兜底值，实际由 useFlipCards 按视口与日期占用计算 */
+    --flip-rectsize: min(40vw, 40dvh);
+    --flip-card-border: 1px;
+    --flip-card-inner: calc(var(--flip-rectsize) - 2 * var(--flip-card-border));
+    --flip-radius: calc(var(--flip-rectsize) * 0.0952);
+    --flip-font-size: calc(var(--flip-rectsize) * 0.992);
+    --flip-spacing: calc(var(--flip-rectsize) * 0.08);
+    --flip-div-thick: calc(var(--flip-rectsize) * 0.0083);
+    --flip-ampm-size: calc(var(--flip-rectsize) * 0.1);
+    --flip-ampm-offset: calc(var(--flip-rectsize) * 0.08);
+}
+
+#flip-clock {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+#flip-clock:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--flip-card-text) 55%, transparent);
+    outline-offset: 12px;
+}
+
+.flip-cards {
+    display: flex;
+    gap: var(--flip-spacing);
+    transition: gap var(--dur-layout) var(--ease-smooth);
+}
+
+.flip-clock {
+    position: relative;
+    box-sizing: border-box;
+    width: var(--flip-rectsize);
+    height: var(--flip-rectsize);
+    background-color: var(--flip-card-bg);
+    /* 卡缘：低对比主题（如素白）靠它保证卡片轮廓仍然可辨 */
+    border: var(--flip-card-border) solid color-mix(in srgb, var(--flip-divider) 55%, transparent);
+    border-radius: var(--flip-radius);
+    perspective: 2000px;
+    user-select: none;
+    -webkit-user-select: none;
+    transition:
+        width var(--dur-layout) var(--ease-smooth),
+        height var(--dur-layout) var(--ease-smooth),
+        border-radius var(--dur-layout) var(--ease-smooth),
+        background-color var(--dur-slow) var(--ease-standard),
+        border-color var(--dur-slow) var(--ease-standard);
+}
+
+/* 视口缩放/旋转的瞬间禁用过渡，避免卡片尺寸"追"着视口动画 */
+html.autofit-snap .flip-clock,
+html.autofit-snap .flip-cards,
+html.autofit-snap .text-wrapper,
+html.autofit-snap .ampm-indicator,
+html.autofit-snap #flip-seconds,
+html.autofit-snap .divider {
+    transition: none !important;
+}
+
+/* 秒卡显隐：卡片始终渲染，横排时按宽度折叠。
+   不用 v-if —— DOM 重建会丢掉已初始化的翻页状态与进行中的动画。 */
+#flip-seconds {
+    opacity: 0;
+    width: 0;
+    margin-left: calc(-1 * var(--flip-spacing));
+    overflow: hidden;
+    transition:
+        opacity var(--dur-fade) var(--ease-standard),
+        width var(--dur-layout) var(--ease-smooth),
+        height var(--dur-layout) var(--ease-smooth),
+        margin-left var(--dur-layout) var(--ease-smooth),
+        margin-top var(--dur-layout) var(--ease-smooth);
+}
+
+#flip-clock.show-seconds #flip-seconds {
+    opacity: 1;
+    width: var(--flip-rectsize);
+    margin-left: 0;
+    overflow: visible;
+}
+
+/* 竖屏：卡片改为纵向堆叠（与 flip-clock 一致）。
+   data-orientation 由 useFlipCards 与卡片尺寸同源写入，两者不会脱节。 */
+#flip-clock[data-orientation='portrait'] .flip-cards {
+    flex-direction: column;
+}
+
+/* 竖排下秒卡改为按高度折叠（横向始终占满卡宽） */
+#flip-clock[data-orientation='portrait'] #flip-seconds {
+    width: var(--flip-rectsize);
+    margin-left: 0;
+    height: 0;
+    margin-top: calc(-1 * var(--flip-spacing));
+}
+
+#flip-clock[data-orientation='portrait'].show-seconds #flip-seconds {
+    height: var(--flip-rectsize);
+    margin-top: 0;
+}
+
+/* 文字层：高出所在半张卡，靠 .half / .flap-* 的 overflow 裁掉另一半。
+   height / line-height 用 --flip-card-inner（= 卡片内容盒高度）而非卡边长，
+   才能与 1px 卡缘、以及 50% 分界的半张卡严丝合缝地对齐。 */
+.text-wrapper {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: var(--flip-card-inner);
+    font-family: 'FlipClockFont', var(--mono-font);
+    font-size: var(--flip-font-size);
+    line-height: var(--flip-card-inner);
+    color: var(--flip-card-text);
+    text-align: center;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    transition:
+        color var(--dur-slow) var(--ease-standard),
+        font-size var(--dur-layout) var(--ease-smooth),
+        height var(--dur-layout) var(--ease-smooth),
+        line-height var(--dur-layout) var(--ease-smooth);
+}
+
+.half,
+.flap-top,
+.flap-bottom {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 50%;
+    overflow: hidden;
+    background-color: var(--flip-card-bg);
+    transition: background-color var(--dur-slow) var(--ease-standard);
+    pointer-events: none;
+}
+
+.half.top,
+.flap-top {
+    top: 0;
+    border-radius: calc(var(--flip-radius) - var(--flip-card-border))
+        calc(var(--flip-radius) - var(--flip-card-border)) 0 0;
+}
+
+.half.bottom,
+.flap-bottom {
+    bottom: 0;
+    border-radius: 0 0 calc(var(--flip-radius) - var(--flip-card-border))
+        calc(var(--flip-radius) - var(--flip-card-border));
+}
+
+.half.top .text-wrapper,
+.flap-top .text-wrapper {
+    top: 0;
+}
+
+.half.bottom .text-wrapper,
+.flap-bottom .text-wrapper {
+    bottom: 0;
+}
+
+/* 翻页的两张"活页"：上半张盖住旧值的上缘，下半张从水平位置翻下来 */
+.flap-top,
+.flap-bottom {
+    z-index: 2;
+}
+
+.flap-top {
+    transform-origin: bottom;
+}
+
+.flap-bottom {
+    transform-origin: top;
+    transform: rotateX(90deg);
+}
+
+.flap-top.flipping {
+    animation: flipTopDown 0.3s ease-in forwards;
+    will-change: transform, filter;
+}
+
+.flap-bottom.flipping {
+    animation: flipBottomDown 0.3s ease-out 0.3s forwards;
+    will-change: transform, filter;
+}
+
+@keyframes flipTopDown {
+    0% {
+        transform: rotateX(0deg);
+        filter: brightness(1);
+    }
+
+    100% {
+        transform: rotateX(-90deg);
+        filter: brightness(0.15);
+    }
+}
+
+@keyframes flipBottomDown {
+    0% {
+        transform: rotateX(90deg);
+        filter: brightness(0.15);
+    }
+
+    100% {
+        transform: rotateX(0deg);
+        filter: brightness(1);
+    }
+}
+
+/* 12 小时制的上午/下午角标：贴在时卡的左上（AM）或左下（PM），
+   层级高于半张卡与中缝。字体与翻转数字同款 —— flip-clock 那边角标是
+   从 body 继承 FlipClockFont 的，这里必须显式声明，否则会落回中文字体。 */
+.ampm-indicator {
+    position: absolute;
+    left: calc(var(--flip-radius) * 0.8);
+    z-index: 15;
+    font-family: 'FlipClockFont', var(--mono-font);
+    font-size: var(--flip-ampm-size);
+    line-height: 1;
+    color: var(--flip-card-text);
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    transition:
+        color var(--dur-slow) var(--ease-standard),
+        font-size var(--dur-layout) var(--ease-smooth),
+        top var(--dur-layout) var(--ease-smooth),
+        bottom var(--dur-layout) var(--ease-smooth);
+}
+
+.ampm-indicator.is-am {
+    top: var(--flip-ampm-offset);
+    bottom: auto;
+}
+
+.ampm-indicator.is-pm {
+    bottom: var(--flip-ampm-offset);
+    top: auto;
+}
+
+/* 中缝：卡片腰线，高度随卡片等比缩放 */
+.divider {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    height: var(--flip-div-thick);
+    background-color: var(--flip-divider);
+    transform: translateY(-50%);
+    z-index: 10;
+    pointer-events: none;
+    transition:
+        height var(--dur-layout) var(--ease-smooth),
+        background-color var(--dur-slow) var(--ease-standard);
+}
+
+/* 减少动态效果：翻页动画由 useFlipCards 直接跳过（不落值 + 不加 .flipping），
+   这里只兜底禁掉活页动画；过渡时长由 responsive.css 的全局规则统一压掉。 */
+@media (prefers-reduced-motion: reduce) {
+    .flap-top.flipping,
+    .flap-bottom.flipping {
+        animation: none;
+    }
+}

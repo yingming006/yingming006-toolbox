@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="favicon.svg" />
+<link rel="stylesheet" href="styles.css" />
+<title>白板</title>
+</head>
+<body>
+<div id="board"></div>
+<button class="theme-toggle" id="theme">深色</button>
+<script type="module" src="./main.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+// ---- 应用初始化 ----
+// localStorage 键遵循全站约定：`yingming006:<应用>:<键>`（参考 time/、jisuan/）
+const STORAGE_PREFIX = 'yingming006:baiban:'
+const LEGACY_BOARD_KEY = 'board-data' // 旧版键名，读后迁移并删除
+const BOARD_KEY = STORAGE_PREFIX + 'board-data'
+const THEME_KEY = STORAGE_PREFIX + 'theme'
+
+// 旧键迁移：升级前保存的文档读到新键名下
+let saved = localStorage.getItem(BOARD_KEY)
+if (!saved) {
+  saved = localStorage.getItem(LEGACY_BOARD_KEY)
+  if (saved) {
+    localStorage.setItem(BOARD_KEY, saved)
+    localStorage.removeItem(LEGACY_BOARD_KEY)
+  }
+}
+
+const board = createQuickdraw({
+  container: document.getElementById('board'),
+  theme: localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light',
+  grid: 'lines', // 'none' | 'lines' | 'dots' — 也可在 ⋮ 菜单中切换
+})
+
+// 本地持久化：文档以 JSON 形式保存，关闭浏览器后仍可恢复
+// 本地存储可能被损坏/截断，解析失败时跳过恢复，而不是中断整个初始化
+if (saved) {
+  try {
+    const snapshot = JSON.parse(saved)
+    board.editor.store.loadSnapshot(snapshot, 'remote')
+    board.editor.fitContent()
+  } catch (err) {
+    console.warn('[baiban] 本地文档解析失败，已跳过恢复', err)
+  }
+}
+let t = 0
+board.editor.store.listen(() => {
+  clearTimeout(t)
+  t = setTimeout(() => {
+    localStorage.setItem(BOARD_KEY, JSON.stringify(board.editor.store.getSnapshot()))
+  }, 500)
+})
+
+const btn = document.getElementById('theme')
+// 初始即同步按钮文案（编辑器的 theme 事件不会在启动时触发）
+btn.textContent = board.editor.theme.id === 'light' ? '深色' : '浅色'
+btn.onclick = () => {
+  const next = board.editor.theme.id === 'light' ? 'dark' : 'light'
+  board.editor.setTheme(next)
+  localStorage.setItem(THEME_KEY, next)
+}
+board.editor.on('theme', () => {
+  btn.textContent = board.editor.theme.id === 'light' ? '深色' : '浅色'
+})
+
+window.board = board // 便于在开发者工具中调试
+});
+</script>
+</body>
+</html>

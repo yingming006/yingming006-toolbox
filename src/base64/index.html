@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ffffff">
+  <title>Base64 编码解码</title>
+  <link rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230a2540'/%3E%3Cpath d='M8 10V7.4a4 4 0 0 1 8 0V10z' fill='white'/%3E%3Crect x='4.5' y='9.5' width='15' height='10' rx='2.5' fill='white'/%3E%3C/svg%3E">
+  <!-- 防闪烁的主题初始化脚本 -->
+  <script>
+    (function () {
+      var THEME_KEY = 'yingming006:base64:theme';
+      var saved = localStorage.getItem(THEME_KEY);
+      var theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', theme);
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.content = theme === 'dark' ? '#0f1115' : '#ffffff';
+    })();
+  </script>
+  <!-- 全站统一基础样式（设计令牌与通用组件见 /common/common.css） -->
+  <link rel="stylesheet" href="/common/common.css">
+  <style>
+    /* 页面特有样式：均引用 common.css 的设计令牌 */
+
+    /* 页面骨架：flex 布局保证内容不足一屏时 footer 贴底 */
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    main.app {
+      flex: 1 0 auto;
+    }
+
+    .app {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+      padding: 36px 20px 64px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      line-height: 1.2;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .desc {
+      margin: 8px 0 24px;
+      color: var(--text-dim);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+      width: 100%;
+      gap: 24px;
+    }
+
+    .tab-button {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 0 0 12px;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: color 0.15s ease, border-bottom-color 0.15s ease;
+    }
+
+    .tab-button:hover {
+      color: var(--text);
+    }
+
+    .tab-button.active {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+      animation: panel-fade 0.18s ease;
+    }
+
+    @keyframes panel-fade {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    .panel {
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px 0;
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .meta {
+      color: var(--text-faint);
+      font-size: 12px;
+    }
+
+    textarea {
+      width: calc(100% - 24px);
+      height: 320px;
+      margin: 12px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      font: 14px/1.7 var(--font-mono);
+      resize: none;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .file-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 12px 12px;
+    }
+
+    .preview-box {
+      margin: 12px;
+      min-height: 320px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      padding: 0;
+      position: relative;
+    }
+
+    .preview-panel {
+      margin-top: 16px;
+    }
+
+    .upload-zone {
+      width: 100%;
+      min-height: 320px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 20px;
+      background: var(--surface);
+      color: var(--text);
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .upload-zone:hover {
+      background: var(--surface-2);
+    }
+
+    .upload-zone.hidden {
+      display: none;
+    }
+
+    .upload-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .upload-note {
+      color: var(--text-dim);
+      font-size: 13px;
+      line-height: 1.6;
+      max-width: 280px;
+    }
+
+    .preview-note {
+      color: var(--text-faint);
+      font-size: 14px;
+    }
+
+    .preview-image {
+      display: none;
+      max-width: 100%;
+      max-height: 520px;
+      cursor: zoom-in;
+      margin: 12px;
+    }
+
+    .preview-image.show {
+      display: block;
+    }
+
+    .actions.hidden {
+      display: none;
+    }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.82);
+      z-index: 1000;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+    }
+
+    .lightbox.show {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .lightbox img {
+      display: block;
+      max-width: 96vw;
+      max-height: 96vh;
+    }
+
+    @media (max-width: 760px) {
+      .app {
+        padding: 24px 14px 48px;
+      }
+
+      h1 {
+        font-size: 22px;
+      }
+
+      .tabs {
+        gap: 16px;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      textarea,
+      .preview-box {
+        height: 240px;
+        min-height: 240px;
+      }
+
+      .upload-zone {
+        min-height: 240px;
+      }
+
+      .actions {
+        gap: 8px;
+      }
+
+      .btn {
+        flex: 1 1 calc(33.333% - 8px);
+        text-align: center;
+      }
+    }
+    /* 页脚（全站统一）：版权 */
+    .site-footer {
+      border-top: 1px solid var(--border);
+    }
+
+    .site-footer-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px 16px;
+      color: var(--text-dim);
+      font-size: 13px;
+    }
+
+    .site-footer a {
+      color: var(--text-dim);
+      text-decoration: none;
+    }
+
+    .site-footer a:hover {
+      color: var(--text);
+    }
+  </style>
+</head>
+
+<body>
+  <!-- 顶部导航（全站统一，见 /common/common.css） -->
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="site-brand" href="/">YINGMING006.CN</a>
+      <span class="site-divider" aria-hidden="true">/</span>
+      <span class="site-page-name">Base64 编码解码</span>
+      <div class="site-header-actions">
+        <button class="theme-toggle" id="themeBtn" title="切换主题" aria-label="切换深色/浅色模式">
+          <!-- SVG 图标会通过 JS 动态更新 -->
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app">
+    <h1>Base64 在线编码解码 / 图片转换</h1>
+    <p class="desc">支持 Base64 在线编码解码、Base64 加密解密、图片转 Base64、Base64 还原图片预览，也适合文本、图片与 Data URL 在线转换。</p>
+
+    <div class="tabs" role="tablist" aria-label="Base64 类型切换">
+      <button class="tab-button active" id="textTabBtn" type="button" role="tab" aria-selected="true"
+        aria-controls="textPanel">Base64 文本</button>
+      <button class="tab-button" id="imageTabBtn" type="button" role="tab" aria-selected="false"
+        aria-controls="imagePanel">Base64 图片</button>
+    </div>
+
+    <section class="tab-panel active" id="textPanel" role="tabpanel" aria-labelledby="textTabBtn">
+      <div class="grid">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>文本</h2>
+            <span class="meta" id="plainMeta">0 字</span>
+          </div>
+          <textarea id="plainText" placeholder="输入普通文本后点击“编码”。"></textarea>
+          <div class="actions">
+            <button class="btn btn-primary" id="encodeTextBtn" type="button">编码</button>
+            <button class="btn" id="copyPlainBtn" type="button">复制</button>
+            <button class="btn" id="clearPlainBtn" type="button">清空</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Base64 文本</h2>
+            <span class="meta" id="textBase64Meta">0 字</span>
+          </div>
+          <textarea id="textBase64" placeholder="粘贴普通文本 Base64 后点击“解码”。"></textarea>
+          <div class="actions">
+            <button class="btn btn-primary" id="decodeTextBtn" type="button">解码</button>
+            <button class="btn" id="copyTextBase64Btn" type="button">复制</button>
+            <button class="btn" id="clearTextBase64Btn" type="button">清空</button>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="imagePanel" role="tabpanel" aria-labelledby="imageTabBtn">
+      <div class="grid">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>图片</h2>
+            <span class="meta" id="imageUploadMeta">未选择</span>
+          </div>
+          <input class="file-input" id="imageFileInput" type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/avif">
+          <div class="preview-box">
+            <label class="upload-zone" id="uploadZone" for="imageFileInput" tabindex="0">
+              <div class="upload-title">上传图片文件</div>
+              <div class="upload-note">支持 PNG、JPG、WEBP、GIF、SVG、AVIF</div>
+            </label>
+          </div>
+          <div class="actions hidden" id="imageActions">
+            <button class="btn btn-primary" id="encodeImageBtn" type="button">转 Base64</button>
+            <button class="btn" id="clearImageBtn" type="button">清空</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Base64 图片</h2>
+            <span class="meta" id="imageBase64Meta">0 字</span>
+          </div>
+          <textarea id="imageBase64" placeholder="粘贴 data:image/...;base64,... 或普通图片 Base64，点击“还原图片”。"></textarea>
+          <div class="actions">
+            <button class="btn btn-primary" id="decodeImageBtn" type="button">还原图片</button>
+            <button class="btn" id="copyImageBase64Btn" type="button">复制</button>
+            <button class="btn" id="clearImageBase64Btn" type="button">清空</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel preview-panel">
+        <div class="panel-head">
+          <h2>图片预览</h2>
+          <span class="meta" id="imagePreviewMeta">暂无图片</span>
+        </div>
+        <div class="preview-box">
+          <div class="preview-note" id="previewEmpty">暂无图片预览</div>
+          <img class="preview-image" id="imagePreview" alt="图片预览">
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- 页脚（全站统一，见首页） -->
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span>© YINGMING006.CN</span>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <img id="lightboxImage" alt="大图预览">
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+
+</html>

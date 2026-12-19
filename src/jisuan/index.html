@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#ffffff">
+    <title>草纸计算器</title>
+    <link rel="icon"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230a2540'/%3E%3Crect x='5' y='4.4' width='14' height='3.4' rx='1.7' fill='white'/%3E%3Crect x='6.3' y='9.4' width='3.2' height='3.2' rx='0.8' fill='white'/%3E%3Crect x='10.4' y='9.4' width='3.2' height='3.2' rx='0.8' fill='white'/%3E%3Crect x='14.5' y='9.4' width='3.2' height='3.2' rx='0.8' fill='white'/%3E%3Crect x='6.3' y='14.3' width='3.2' height='3.2' rx='0.8' fill='white'/%3E%3Crect x='10.4' y='14.3' width='3.2' height='3.2' rx='0.8' fill='white'/%3E%3Crect x='14.5' y='14.3' width='3.2' height='3.2' rx='0.8' fill='white'/%3E%3C/svg%3E">
+
+    <!-- 防闪烁的主题初始化脚本 -->
+    <script>
+        (function () {
+            var THEME_KEY = 'yingming006:jisuan:theme';
+            var saved = localStorage.getItem(THEME_KEY);
+            var theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-theme', theme);
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.content = theme === 'dark' ? '#0f1115' : '#ffffff';
+        })();
+    </script>
+    <!-- 全站统一基础样式（设计令牌与通用组件见 /common/common.css） -->
+    <link rel="stylesheet" href="/common/common.css">
+    <style>
+        /* 设计令牌由 /common/common.css 统一提供（--bg/--surface/--text/--border 等），
+           页面不再自行定义配色；深/浅色主题由 data-theme 属性切换 */
+
+        /* ====== 基础与全局样式 ====== */
+        /* body 背景/文字/字体由 common.css 提供，这里只保留计算器特有约束 */
+        /* flex 骨架：保证公式区不足一屏时 footer 贴底 */
+        body {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        #app {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+            padding-bottom: 40px;
+            flex: 1 0 auto;
+        }
+
+        .calc-row {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transition: background-color 0.2s;
+        }
+
+        .calc-row:focus-within {
+            background-color: var(--surface-2);
+        }
+
+        /* ====== 左上：表达式区域 ====== */
+        .expr-container {
+            width: 100%;
+        }
+
+        .expr-input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text);
+            font-size: 20px;
+            letter-spacing: 1px;
+            padding: 0;
+            margin: 0;
+            font-family: inherit;
+            line-height: 1.5;
+            resize: none;
+            overflow-y: hidden;
+            word-break: break-all;
+            display: block;
+        }
+
+        .expr-input::placeholder {
+            color: var(--text-faint);
+        }
+
+        /* ====== 右下：结果区域包装器 (包含提示和结果) ====== */
+        .result-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            width: 100%;
+        }
+
+        /* 中文大数提示 */
+        .zh-hint {
+            font-size: 13px;
+            color: var(--text-dim);
+            height: 18px;
+            letter-spacing: 1px;
+            margin-bottom: 2px;
+            user-select: none;
+            transition: color 0.3s;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+
+        /* 结果本体 */
+        .result-container {
+            width: 100%;
+            text-align: right;
+            font-size: 32px;
+            font-weight: 400;
+            letter-spacing: 1px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: pointer;
+            transition: color 0.15s;
+            user-select: none;
+            color: var(--text);
+        }
+
+        .status-empty {
+            color: var(--text-dim);
+            cursor: default;
+        }
+
+        .status-active {
+            color: var(--text);
+        }
+
+        .status-active:hover {
+            opacity: 0.8;
+        }
+
+        .status-active:hover~.zh-hint {
+            opacity: 0.7;
+        }
+
+        /* 清空按钮（位于顶部导航）图标尺寸 */
+        .btn svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .undo-tip {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translate(-50%, 10px);
+            background-color: var(--surface-2);
+            border: 1px solid var(--border);
+            color: var(--text-dim);
+            padding: 4px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            letter-spacing: 1px;
+            cursor: pointer;
+            user-select: none;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            z-index: 101;
+            overflow: hidden;
+        }
+
+        .undo-tip.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+            pointer-events: auto;
+        }
+
+        .undo-tip:hover {
+            background-color: var(--surface-3);
+        }
+
+        .undo-tip .undo-progress {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            background-color: var(--surface-3);
+            border-radius: 10px;
+            width: 100%;
+            transform-origin: left;
+            transition: transform linear;
+            z-index: -1;
+        }
+
+        /* ====== 页内计算器键盘（keypad.js 构建 DOM，这里只负责样式） ====== */
+        /* 键盘展开时给页面底部让位，避免正文被键盘遮挡；
+           高度 = 5 行×60 + 4×10 间距 + 上下内边距 12/14，另加底部安全区 */
+        :root {
+            --keypad-open-height: 366px;
+        }
+
+        #keypad {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 150;
+            box-sizing: border-box;
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            padding: 12px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+            display: none;
+        }
+
+        body.keypad-visible #keypad {
+            display: block;
+        }
+
+        body.keypad-visible {
+            padding-bottom: calc(var(--keypad-open-height) + env(safe-area-inset-bottom, 0px));
+        }
+
+        /* 键盘展开时隐藏页脚（版权/政策链接），保持纯计算界面 */
+        body.keypad-visible .site-footer {
+            display: none;
+        }
+
+        /* 键盘展开时撤销提示上移，避免被键盘遮挡 */
+        body.keypad-visible .undo-tip {
+            bottom: calc(var(--keypad-open-height) + env(safe-area-inset-bottom, 0px) + 16px);
+        }
+
+        .keypad-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            max-width: 600px;
+            margin: 0 auto;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .keypad-grid .key {
+            height: 60px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: var(--surface-2);
+            color: var(--text);
+            font: inherit;
+            font-size: 22px;
+            font-weight: 500;
+            cursor: pointer;
+            touch-action: manipulation; /* 避免双击缩放，加快点击响应 */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* = 键跨两格（经典计算器布局） */
+        .keypad-grid .key-wide {
+            grid-column: span 2;
+        }
+
+        .keypad-grid .key:hover {
+            background: var(--surface-3);
+        }
+
+        .keypad-grid .key:active {
+            background: var(--surface-3);
+            transform: scale(0.97);
+        }
+
+        /* 功能键行（C / ⌫ / () / %）：中性灰，弱于数字键 */
+        .keypad-grid .key-fn {
+            font-size: 16px;
+            color: var(--text-dim);
+        }
+
+        /* 仅 = 使用强调色，其余（含四则运算符）为普通键 */
+        .keypad-grid .key-equals {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-contrast);
+            font-size: 22px;
+        }
+
+        .keypad-grid .key-equals:hover {
+            background: var(--accent-hover);
+        }
+
+        /* 标题栏"页内键盘"开关按钮的激活态 */
+        .theme-toggle.on {
+            color: var(--text);
+            border-color: var(--border-strong);
+            background: var(--surface-2);
+        }
+
+        .toast {
+            position: fixed;
+            top: 30px;
+            left: 50%;
+            transform: translate(-50%, -20px);
+            background-color: var(--surface-2);
+            color: var(--text);
+            padding: 10px 24px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            letter-spacing: 1px;
+            border: 1px solid var(--border);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 1000;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+        /* 页面标题与简介（h1 + 工具说明） */
+        .tool-intro {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px 24px 0;
+            box-sizing: border-box;
+        }
+
+        .tool-intro h1 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+
+        .tool-intro p {
+            margin: 6px 0 0;
+            font-size: 13px;
+            color: var(--text-dim);
+            line-height: 1.6;
+        }
+
+        /* 页脚（全站统一）：版权 */
+        .site-footer {
+            border-top: 1px solid var(--border);
+        }
+
+        .site-footer-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 8px 16px;
+            color: var(--text-dim);
+            font-size: 13px;
+        }
+
+        .site-footer a {
+            color: var(--text-dim);
+            text-decoration: none;
+        }
+
+        .site-footer a:hover {
+            color: var(--text);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- 顶部导航（全站统一，见 /common/common.css） -->
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a class="site-brand" href="/">YINGMING006.CN</a>
+            <span class="site-divider" aria-hidden="true">/</span>
+            <span class="site-page-name">草纸计算器</span>
+            <div class="site-header-actions">
+                <button class="btn btn-ghost btn-sm" id="clearBtn" title="清空">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" />
+                    </svg>
+                    <span>清空</span>
+                </button>
+                <!-- 页内键盘开/关（有外接键盘时自动收起，这里提供手动兜底） -->
+                <button class="theme-toggle" id="keypadToggle" title="页内键盘开关" aria-label="切换页内键盘显示">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="6" width="20" height="12" rx="2" />
+                        <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6" />
+                    </svg>
+                </button>
+                <!-- 单 SVG 深浅色切换按钮 -->
+                <button class="theme-toggle" id="themeBtn" title="切换主题" aria-label="切换深色/浅色模式">
+                    <!-- SVG 图标会通过 JS 动态更新 -->
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <header class="tool-intro">
+        <h1>稿纸计算器 · 在线草纸计算</h1>
+        <p>像草稿纸一样完整记录每一步计算过程，基于大数库支持超大数字高精度运算，适合人工复核、教学演示与日常计算。</p>
+    </header>
+
+    <div id="app"></div>
+    <div id="toast" class="toast">复制成功</div>
+
+    <!-- 页脚（全站统一，见首页） -->
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <span>© YINGMING006.CN</span>
+        </div>
+    </footer>
+
+    <script src="/jisuan/big.min.js"></script>
+    <script type="module" src="./main.js"></script>
+</body>
+
+</html>

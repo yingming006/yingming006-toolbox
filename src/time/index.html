@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>全屏时钟</title>
+    <meta name="theme-color" content="#121212" />
+    <style>
+        html,
+        body,
+        #app {
+            margin: 0;
+            min-height: 100%;
+            background: var(--initial-bg, #121212);
+            color: var(--initial-color, #e8e8e8);
+        }
+
+        html {
+            color-scheme: dark;
+        }
+
+        /* --initial-bg / --initial-color 由下方头部脚本按已存主题写入，
+           保证正文在样式表加载前就按所选主题正确渲染（避免无样式闪烁）。
+           主题与工具栏令牌见 src/time/styles/theme.css。 */
+    </style>
+    <script>
+    (function() {
+      var fallback = { background: '#121212', text: '#e8e8e8', accent: '#8ab4f8', colorScheme: 'dark' };
+      var storagePrefix = 'yingming006:time:';
+      var legacyStoragePrefix = 'time:';
+      var themeColors = __TIME_THEME_COLORS__;
+
+      // 关闭浏览器滚动位置恢复，保证打开页面时始终从顶部开始。
+      if ('scrollRestoration' in history) {
+        history.scrollRestoration = 'manual';
+      }
+      if ('scrollTo' in window) {
+        window.scrollTo(0, 0);
+      }
+
+      try {
+        var savedTheme = localStorage.getItem(storagePrefix + 'theme');
+        var themeSource = localStorage.getItem(storagePrefix + 'themeSource');
+        if (savedTheme === null) {
+          savedTheme = localStorage.getItem(legacyStoragePrefix + 'theme');
+          if (savedTheme !== null) {
+            localStorage.setItem(storagePrefix + 'theme', savedTheme);
+          }
+        }
+        if (themeSource === null) {
+          themeSource = localStorage.getItem(legacyStoragePrefix + 'themeSource');
+          if (themeSource !== null) {
+            localStorage.setItem(storagePrefix + 'themeSource', themeSource);
+          }
+        }
+        localStorage.removeItem(legacyStoragePrefix + 'theme');
+        localStorage.removeItem(legacyStoragePrefix + 'themeSource');
+        var systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        // 手动选定的配色优先（来源缺失的旧存档同样保留）；
+        // 首次访问或「自动」主题跟随系统（深色墨夜 / 浅色素白）
+        var theme = savedTheme && (themeSource === 'manual' || !themeSource)
+          ? savedTheme
+          : systemDark ? 'dark' : 'light';
+        var colors = themeColors[theme] || fallback;
+
+        if (theme !== 'dark') {
+          document.documentElement.setAttribute('data-theme', theme);
+        }
+
+        document.documentElement.setAttribute('data-chrome', colors.colorScheme);
+
+        document.documentElement.style.setProperty('--initial-bg', colors.background);
+        document.documentElement.style.setProperty('--initial-color', colors.text);
+        document.documentElement.style.setProperty('--initial-accent', colors.accent);
+        document.documentElement.style.background = colors.background;
+        document.documentElement.style.color = colors.text;
+        document.documentElement.style.colorScheme = colors.colorScheme;
+        var themeColorMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeColorMeta) {
+          themeColorMeta.content = colors.background;
+        }
+      } catch (e) {
+        document.documentElement.setAttribute('data-chrome', fallback.colorScheme);
+        document.documentElement.style.setProperty('--initial-bg', fallback.background);
+        document.documentElement.style.setProperty('--initial-color', fallback.text);
+        document.documentElement.style.setProperty('--initial-accent', fallback.accent);
+        document.documentElement.style.background = fallback.background;
+        document.documentElement.style.color = fallback.text;
+        document.documentElement.style.colorScheme = fallback.colorScheme;
+        var fallbackThemeColorMeta = document.querySelector('meta[name="theme-color"]');
+        if (fallbackThemeColorMeta) {
+          fallbackThemeColorMeta.content = fallback.background;
+        }
+      }
+    })();
+    </script>
+    <link rel="preload" href="/time/fonts/sourcesans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" type="image/png" sizes="96x96" href="/time/img/favicon-96x96.png" />
+    <link rel="icon" type="image/x-icon" href="/time/img/favicon.ico" />
+    <link rel="icon" type="image/svg+xml" href="/time/img/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/time/img/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest-time.json" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="全屏时间" />
+    </head>
+
+<body>
+    <div id="app"></div>
+
+<script type="module" src="./main.js"></script>
+</body>
+
+</html>

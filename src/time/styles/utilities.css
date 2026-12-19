@@ -1,0 +1,77 @@
+.preload * {
+    transition: none !important;
+}
+
+.hide-cursor #main-content,
+.hide-cursor #main-content * {
+    cursor: none !important;
+}
+
+/* ===== 提示栈（toast stack） =====
+   锚点即原单条提示的位置（top: 80px）：最新的一条始终出现在锚点，
+   更早的提示依次向上堆叠，被挤出的那条向上淡出。
+   每条提示绝对定位、按序号用 translate 抬升，因此增删只影响各条自身的偏移，
+   不会因为容器高度变化而整体跳动；位移交给 TransitionGroup 的 move 过渡。 */
+.toast-stack {
+    --toast-height: 38px;
+    --toast-step: 46px; /* 一条高度 + 8px 间距 */
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 0;
+    z-index: 2001; /* 高于全屏竖屏遮罩（z-index: 2000） */
+    pointer-events: none;
+}
+
+/* 与页面同一底色、同一文字色，配工具栏同款细边框：提示看起来是页面本身的一行字，而不是浮层卡片 */
+.toast-item {
+    position: absolute;
+    top: 80px;
+    left: 50%;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    box-sizing: border-box;
+    height: var(--toast-height);
+    padding: 8px 18px;
+    /* 水平居中 + 按序号向上堆叠（translate 独立于 transform，不与 move 过渡争用） */
+    translate: -50% calc(var(--toast-step) * var(--toast-index, 0) * -1);
+    background: var(--bg-color);
+    border: 1px solid var(--tool-border);
+    border-radius: 6px;
+    font-size: 0.925rem;
+    font-family: var(--cn-font);
+    font-weight: 550;
+    letter-spacing: 0.02em;
+    line-height: 1.35;
+    color: var(--tool-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition:
+        background-color var(--dur-slow) var(--ease-standard),
+        border-color var(--dur-slow) var(--ease-standard),
+        color var(--dur-slow) var(--ease-standard);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[role='button']:focus-visible,
+[tabindex]:not([tabindex='-1']):focus-visible {
+    outline: 2px solid var(--focus-color);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+:focus:not(:focus-visible) {
+    outline: none;
+}
+
+#time:focus,
+#stopwatch:focus,
+#timer:focus {
+    outline: none;
+}
+

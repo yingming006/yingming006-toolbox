@@ -1,0 +1,253 @@
+html,
+body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    transition:
+        background-color var(--dur-slow) var(--ease-standard),
+        color var(--dur-slow) var(--ease-standard);
+}
+
+/* 隐藏右侧滚动条，页面仍可滚动 */
+html {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar {
+    display: none;
+}
+
+/* 默认允许页面滚动到下方内容区；进入全屏时由 body.locked 关闭滚动 */
+body.locked {
+    overflow: hidden !important;
+    overscroll-behavior: none;
+    -webkit-overflow-scrolling: auto;
+    touch-action: none;
+    -ms-touch-action: none;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+span,
+div,
+li,
+a,
+button,
+input,
+textarea,
+select,
+strong,
+em,
+b,
+i {
+    font-family: inherit;
+}
+
+/* 隐藏日期时去除顶部内边距，让时间在完整视口内上下居中 */
+#main-content.no-date-pad {
+    padding-top: 0;
+}
+
+#main-content {
+    position: relative;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    padding-top: 44px;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: padding-top var(--dur-layout) var(--ease-smooth);
+}
+
+/* 工具栏固定在时间主体（#main-content）底部，随页面滚动而离开视口 */
+#toolbar-wrapper {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    z-index: 100;
+    /* 工具栏隐藏时仍按布局占据底部一条透明区域，若容器可命中会挡住
+       其下方的计时器/秒表控件；工具栏隐藏态自身已 pointer-events: none，
+       可见态的 #toolbar 自带 pointer-events: auto */
+    pointer-events: none;
+}
+
+/* 工具栏可见时在左上角显示品牌标识，随工具栏显隐 */
+.site-brand {
+    position: absolute;
+    top: 12px;
+    left: 16px;
+    z-index: 110;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--tool-text-secondary);
+    text-decoration: none;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        color var(--dur-press) var(--ease-standard),
+        border-color var(--dur-press) var(--ease-standard),
+        background-color var(--dur-press) var(--ease-standard);
+}
+
+.site-brand:hover {
+    color: var(--tool-text);
+    border-color: var(--tool-border);
+    background-color: var(--tool-hover-bg);
+}
+
+#time,
+#stopwatch,
+#timer {
+    text-align: center;
+    line-height: 1;
+    word-break: keep-all;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    transition:
+        color var(--dur-slow) var(--ease-standard),
+        font-size var(--dur-layout) var(--ease-smooth),
+        letter-spacing var(--dur-layout) var(--ease-smooth),
+        font-weight var(--dur-fast) var(--ease-standard),
+        opacity var(--dur-fade) var(--ease-standard);
+}
+
+html.autofit-snap #main-content,
+html.autofit-snap #time,
+html.autofit-snap #date,
+html.autofit-snap #stopwatch,
+html.autofit-snap #timer {
+    transition: none !important;
+}
+
+.colon,
+.stopwatch-colon,
+.timer-colon {
+    display: inline-block;
+    transform: translateY(-8%);
+    transition: transform var(--dur-layout) var(--ease-smooth);
+}
+
+/* 秒钟显隐：宽度收拢 + 淡出，秒随冒号一起平滑隐藏/恢复。
+   注意：inline-block 设置 overflow 非 visible 后其 baseline 会退化为底边距，
+   若用 baseline 对齐会让秒钟整体上浮（时分和秒不在同一行）。
+   改用 top 对齐到行盒顶部，与时分数字行顶保持一致，且与字体无关。 */
+#time .seconds-colon,
+#time .seconds-part {
+    display: inline-block;
+    overflow: hidden;
+    white-space: nowrap;
+    vertical-align: top;
+    max-width: 2.5ch;
+    transition:
+        max-width var(--dur-layout) var(--ease-smooth),
+        opacity var(--dur-fade) var(--ease-standard),
+        transform var(--dur-layout) var(--ease-smooth);
+}
+
+#time.hide-seconds .seconds-colon,
+#time.hide-seconds .seconds-part {
+    max-width: 0;
+    opacity: 0;
+}
+
+body[data-font='SourceSans'] #time,
+body[data-font='SourceSans'] #stopwatch,
+body[data-font='SourceSans'] #timer,
+body[data-font='SourceSans'] .date-num {
+    font-family: 'SourceSans', monospace;
+    font-weight: bold;
+}
+
+body[data-font='SourceSans'] #time {
+    font-size: var(--clock-font-size, clamp(3.5rem, min(23vw, 48dvh), 24rem));
+    letter-spacing: 0.01em;
+}
+
+body[data-font='SourceSans'] #stopwatch {
+    font-size: var(--stopwatch-font-size, clamp(3.5rem, min(20vw, 42dvh), 22rem));
+    letter-spacing: 0.01em;
+}
+
+body[data-font='Kosugi'] #time,
+body[data-font='Kosugi'] #stopwatch,
+body[data-font='Kosugi'] #timer,
+body[data-font='Kosugi'] .date-num {
+    font-family: 'Kosugi', monospace;
+    font-weight: bold;
+}
+
+body[data-font='Kosugi'] #time {
+    font-size: var(--clock-font-size, clamp(3.5rem, min(22vw, 46dvh), 24rem));
+    letter-spacing: 0px;
+}
+
+body[data-font='Kosugi'] #stopwatch {
+    font-size: var(--stopwatch-font-size, clamp(3.5rem, min(19vw, 40dvh), 22rem));
+    letter-spacing: 0px;
+}
+
+#date {
+    font-size: var(--date-font-size, clamp(1.5rem, min(4vw, 8dvh), 6rem));
+    line-height: 1.5;
+    letter-spacing: 1px;
+    opacity: 0.85;
+    text-align: center;
+    margin-top: var(--date-gap);
+    max-width: 92vw;
+    max-height: 1.5em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    touch-action: manipulation;
+    transform: translateY(0);
+    transition:
+        color var(--dur-slow) var(--ease-standard),
+        margin-top var(--dur-layout) var(--ease-smooth),
+        max-height var(--dur-layout) var(--ease-smooth),
+        opacity var(--dur-fade) var(--ease-standard),
+        transform var(--dur-layout) var(--ease-smooth),
+        font-size var(--dur-layout) var(--ease-smooth);
+}
+
+#time.hide-seconds + #date {
+    --date-gap: clamp(12px, 2.5dvh, 24px);
+}
+
+#date.hidden {
+    max-height: 0;
+    margin-top: 0;
+    opacity: 0;
+    transform: translateY(-4px);
+    pointer-events: none;
+}
+
+.date-cn {
+    font-family: 'LXGW', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    font-weight: normal;
+}

@@ -1,0 +1,137 @@
+@media (prefers-contrast: high) {
+    :root {
+        --text-color: #ffffff;
+        --bg-color: #000000;
+        --text-secondary: #ffffff;
+        --tool-border: #ffffff;
+        --tool-border-strong: #ffffff;
+        /* 翻页卡面不随主题派生，这里跟随高对比的黑底一并压深 */
+        --flip-card-bg: #1a1a1a;
+        --flip-divider: #555555;
+    }
+
+    .toolbar-btn {
+        border: 2px solid currentColor;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+@media screen and (max-width: 600px) {
+    #date {
+        font-size: var(--date-font-size, min(3.5vw, 8dvh));
+    }
+
+    #toolbar {
+        padding: 8px 10px;
+        gap: 8px 8px;
+    }
+
+    .toolbar-btn {
+        height: 44px;
+        min-width: 56px;
+        padding: 0 14px;
+        font-size: 0.9rem;
+        letter-spacing: 0.01em;
+        font-weight: 550;
+    }
+
+    .toolbar-group {
+        gap: 6px;
+    }
+
+    .toolbar-divider {
+        height: 24px;
+    }
+}
+
+@media screen and (min-width: 601px) and (max-width: 768px) {
+    #toolbar {
+        padding: 9px 16px;
+    }
+}
+
+@media screen and (min-width: 769px) {
+    #toolbar {
+        padding: 10px 20px;
+    }
+
+    .toolbar-btn {
+        height: 40px;
+        padding: 0 16px;
+        font-size: 0.925rem;
+    }
+}
+
+@media screen and (min-width: 1920px) {
+    #toolbar {
+        padding: 12px 24px;
+    }
+
+    .toolbar-btn {
+        height: 44px;
+        padding: 0 18px;
+        font-size: 0.95rem;
+    }
+}
+
+@media screen and (min-aspect-ratio: 15/10) {
+    #date {
+        font-size: var(--date-font-size, clamp(1.5rem, min(4vw, 8.5dvh), 6.5rem));
+    }
+
+    .stopwatch-controls {
+        margin-top: clamp(16px, 3dvh, 32px);
+        gap: 10px;
+    }
+
+    .stopwatch-btn {
+        padding: clamp(8px, 1.2vw, 12px) clamp(24px, 4vw, 44px);
+        font-size: clamp(0.9rem, 1.6vw, 1.2rem);
+        min-width: 120px;
+    }
+
+    .timer-controls {
+        margin-top: clamp(16px, 3dvh, 32px);
+        gap: 10px;
+    }
+
+    .timer-btn {
+        padding: clamp(8px, 1.2vw, 12px) clamp(24px, 4vw, 44px);
+        font-size: clamp(0.9rem, 1.6vw, 1.2rem);
+        min-width: 120px;
+    }
+}
+
+@media screen and (min-aspect-ratio: 20/10) {
+    .stopwatch-controls {
+        margin-top: clamp(12px, 2.5dvh, 24px);
+        gap: 8px;
+    }
+
+    .stopwatch-btn {
+        padding: clamp(6px, 1vw, 10px) clamp(20px, 3.5vw, 40px);
+        font-size: clamp(0.85rem, 1.4vw, 1.1rem);
+        min-width: 110px;
+    }
+
+    .timer-controls {
+        margin-top: clamp(12px, 2.5dvh, 24px);
+        gap: 8px;
+    }
+
+    .timer-btn {
+        padding: clamp(6px, 1vw, 10px) clamp(20px, 3.5vw, 40px);
+        font-size: clamp(0.85rem, 1.4vw, 1.1rem);
+        min-width: 110px;
+    }
+}

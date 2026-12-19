@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YINGMING006.CN - 在线工具</title>
+
+    <meta name="theme-color" content="#0f1115">
+
+    <link rel="icon"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230a2540'/%3E%3Cpath d='M12 3.5 5 10.5h1.6V20h4.6v-5.2h1.6V20h4.6v-9.5h1.6z' fill='white'/%3E%3C/svg%3E">
+
+    <link rel="stylesheet" href="/common/common.css">
+
+    <!-- 1. 防闪烁的主题初始化脚本 -->
+    <script>
+        const HOME_STORAGE_PREFIX = 'yingming006:home:';
+        const HOME_THEME_KEY = `${HOME_STORAGE_PREFIX}theme`;
+        const LEGACY_HOME_THEME_KEY = 'site-theme';
+        const HOME_THEME_COLORS = {
+            dark: '#0f1115',
+            light: '#ffffff',
+        };
+
+        function setHomeThemeColor(theme) {
+            const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+            if (themeColorMeta) {
+                themeColorMeta.content = HOME_THEME_COLORS[theme] || HOME_THEME_COLORS.dark;
+            }
+        }
+
+        (function () {
+            let savedTheme = localStorage.getItem(HOME_THEME_KEY);
+            if (savedTheme === null) {
+                savedTheme = localStorage.getItem(LEGACY_HOME_THEME_KEY);
+                if (savedTheme !== null) {
+                    localStorage.setItem(HOME_THEME_KEY, savedTheme);
+                }
+            }
+            localStorage.removeItem(LEGACY_HOME_THEME_KEY);
+
+            if (savedTheme) {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+                setHomeThemeColor(savedTheme);
+            } else {
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                const theme = prefersDark ? 'dark' : 'light';
+                document.documentElement.setAttribute('data-theme', theme);
+                setHomeThemeColor(theme);
+            }
+        })();
+    </script>
+
+    <style>
+        /* 首页特有样式：工具卡片网格（基础样式见 /common/common.css） */
+
+        /* 页面骨架：flex 布局保证内容不足一屏时 footer 贴底 */
+        body {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        main.wrapper {
+            flex: 1 0 auto;
+        }
+
+        .wrapper {
+            width: 100%;
+            max-width: 1040px;
+            margin: 0 auto;
+            padding: 48px 20px 72px;
+        }
+
+        /* 页面主标题 */
+        .page-title {
+            margin-bottom: 8px;
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+        }
+
+        .page-sub {
+            margin-bottom: 40px;
+            color: var(--text-dim);
+            font-size: 14px;
+        }
+
+        /* 卡片网格：扁平化，1px 细边框，hover 仅变边框与背景 */
+        .tool-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .tool-card {
+            min-height: 170px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 22px 24px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            background: var(--surface);
+            color: inherit;
+            text-decoration: none;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+
+        .tool-card:hover {
+            border-color: var(--border-strong);
+            background: var(--surface-2);
+        }
+
+        /* 卡片渲染入场：轻微上移淡入，错落出现（纯 opacity/transform，不破坏扁平风格） */
+        .tool-card {
+            animation: card-in 0.4s ease both;
+        }
+
+        .tool-card:nth-child(1) { animation-delay: 0ms; }
+        .tool-card:nth-child(2) { animation-delay: 60ms; }
+        .tool-card:nth-child(3) { animation-delay: 120ms; }
+        .tool-card:nth-child(4) { animation-delay: 180ms; }
+        .tool-card:nth-child(5) { animation-delay: 240ms; }
+        .tool-card:nth-child(6) { animation-delay: 300ms; }
+
+        @keyframes card-in {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        .tool-top,
+        .tool-bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .tool-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 24px;
+            padding: 0 8px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            background: var(--surface-2);
+            color: var(--text-dim);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .tool-main {
+            margin: 14px 0;
+        }
+
+        .tool-main h2 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--text);
+        }
+
+        .tool-main p {
+            color: var(--text-dim);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .tool-link {
+            color: var(--text-dim);
+            font-size: 13px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .tool-card:hover .tool-link {
+            color: var(--text);
+        }
+
+        .arrow {
+            display: inline-block;
+            transition: transform 0.15s ease;
+        }
+
+        .tool-card:hover .arrow {
+            transform: translateX(3px);
+        }
+
+        @media (max-width: 640px) {
+            .wrapper {
+                padding: 32px 16px 48px;
+            }
+
+            .page-title {
+                font-size: 24px;
+            }
+
+            .tool-card {
+                min-height: 150px;
+                padding: 18px 20px;
+            }
+        }
+
+        /* 页脚：版权 */
+        .site-footer {
+            border-top: 1px solid var(--border);
+        }
+
+        .site-footer-inner {
+            max-width: 1040px;
+            margin: 0 auto;
+            padding: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 8px 16px;
+            color: var(--text-dim);
+            font-size: 13px;
+        }
+
+        .site-footer a {
+            color: var(--text-dim);
+            text-decoration: none;
+        }
+
+        .site-footer a:hover {
+            color: var(--text);
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 顶部导航（全站统一，见 /common/common.css） -->
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a class="site-brand" href="/">YINGMING006.CN</a>
+            <div class="site-header-actions">
+                <!-- 单 SVG 深浅色切换按钮 -->
+                <button id="theme-toggle" class="theme-toggle" aria-label="切换深色/浅色模式" title="切换模式">
+                    <!-- SVG 图标会通过 JS 动态更新 -->
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="wrapper">
+        <h1 class="page-title">在线工具</h1>
+        <p class="page-sub">简洁、快速、开箱即用的在线小工具集合</p>
+
+        <section class="tool-grid" id="tools-grid" aria-label="工具列表">
+        <a class="tool-card" href="./time/" target="_blank" rel="noopener noreferrer">
+            <div class="tool-top"><span class="tool-badge">Time</span></div>
+            <div class="tool-main"><h2>全屏时钟</h2><p>大字显示当前时间，支持数字 / 翻页 / 秒表 / 倒计时四种模式，含秒数、日期、农历、防息屏、全屏与多主题切换。</p></div>
+            <div class="tool-bottom"><span class="tool-link">打开工具 <span class="arrow">&rarr;</span></span></div>
+        </a>
+        <a class="tool-card" href="./jisuan/" target="_blank" rel="noopener noreferrer">
+            <div class="tool-top"><span class="tool-badge">Calc</span></div>
+            <div class="tool-main"><h2>草纸计算器</h2><p>按行连续计算并保留上下文，适合心算草稿、金额核对和临时公式推演。</p></div>
+            <div class="tool-bottom"><span class="tool-link">打开工具 <span class="arrow">&rarr;</span></span></div>
+        </a>
+        <a class="tool-card" href="./baiban/" target="_blank" rel="noopener noreferrer">
+            <div class="tool-top"><span class="tool-badge">Whiteboard</span></div>
+            <div class="tool-main"><h2>在线白板</h2><p>支持画笔、橡皮、缩放、拖拽、本地保存和导出图片，适合快速草图、讲解和临时记录。</p></div>
+            <div class="tool-bottom"><span class="tool-link">打开工具 <span class="arrow">&rarr;</span></span></div>
+        </a>
+        <a class="tool-card" href="./base64/" target="_blank" rel="noopener noreferrer">
+            <div class="tool-top"><span class="tool-badge">Base64</span></div>
+            <div class="tool-main"><h2>Base64 编码解码</h2><p>支持文本与图片互转，可直接处理 Data URL、预览图片内容并复制结果。</p></div>
+            <div class="tool-bottom"><span class="tool-link">打开工具 <span class="arrow">&rarr;</span></span></div>
+        </a>
+        <a class="tool-card" href="./zishu/" target="_blank" rel="noopener noreferrer">
+            <div class="tool-top"><span class="tool-badge">Text</span></div>
+            <div class="tool-main"><h2>字数统计</h2><p>统计中英文、段落、标点和阅读时间，并提供去空格、标点转换等处理能力。</p></div>
+            <div class="tool-bottom"><span class="tool-link">打开工具 <span class="arrow">&rarr;</span></span></div>
+        </a>
+    </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <span>© YINGMING006.CN</span>
+        </div>
+    </footer>
+
+    <script>
+        // --- 模式切换与 SVG 控制逻辑 ---
+        const toggleBtn = document.getElementById("theme-toggle");
+        const htmlNode = document.documentElement;
+
+        // 太阳 SVG (深色模式下显示，提示点击可切换到浅色)
+        const sunIcon = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
+
+        // 月亮 SVG (浅色模式下显示，提示点击可切换到深色)
+        const moonIcon = `<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+
+        function updateUI(theme) {
+            htmlNode.setAttribute("data-theme", theme);
+            setHomeThemeColor(theme);
+            toggleBtn.innerHTML = theme === "dark" ? sunIcon : moonIcon;
+            toggleBtn.setAttribute("title", theme === "dark" ? "切换至浅色模式" : "切换至深色模式");
+        }
+
+        // 初始化按钮UI
+        updateUI(htmlNode.getAttribute("data-theme"));
+
+        // 点击手动切换
+        toggleBtn.addEventListener("click", () => {
+            const currentTheme = htmlNode.getAttribute("data-theme");
+            const newTheme = currentTheme === "dark" ? "light" : "dark";
+            localStorage.setItem(HOME_THEME_KEY, newTheme);
+            updateUI(newTheme);
+        });
+
+        // 监听系统深浅色切换 (仅当用户未手动指定偏好时同步)
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+            if (!localStorage.getItem(HOME_THEME_KEY)) {
+                updateUI(e.matches ? "dark" : "light");
+            }
+        });
+    </script>
+</body>
+
+</html>

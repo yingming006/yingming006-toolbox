@@ -1,0 +1,28 @@
+/* ===== Toast 提示栈过渡 =====
+   新提示在锚点处自下浮入，已有提示由 move 过渡平滑上移让位；
+   被挤出的那条继续向上浮出并淡出。三者互不脱流，因此不会瞬移。 */
+.toast-enter-active {
+    transition:
+        opacity var(--dur-base) var(--ease-out),
+        transform var(--dur-base) var(--ease-out);
+}
+
+.toast-enter-from {
+    opacity: 0;
+    transform: translateY(12px);
+}
+
+.toast-leave-active {
+    transition:
+        opacity var(--dur-base) var(--ease-in),
+        transform var(--dur-base) var(--ease-in);
+}
+
+.toast-leave-to {
+    opacity: 0;
+    transform: translateY(-8px);
+}
+
+.toast-move {
+    transition: transform var(--dur-base) var(--ease-out);
+}
